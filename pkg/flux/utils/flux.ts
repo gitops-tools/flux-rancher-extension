@@ -2,6 +2,14 @@
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Json = any;
 
+export const FLUX_TYPES = {
+  KUSTOMIZATION:  'kustomize.toolkit.fluxcd.io.kustomization',
+  HELM_RELEASE:   'helm.toolkit.fluxcd.io.helmrelease',
+  GIT_REPOSITORY: 'source.toolkit.fluxcd.io.gitrepository',
+  HELM_REPO:      'source.toolkit.fluxcd.io.helmrepository',
+  OCI_REPOSITORY: 'source.toolkit.fluxcd.io.ocirepository',
+};
+
 export interface FluxCondition {
   type: string;
   status: 'True' | 'False' | 'Unknown';
@@ -153,4 +161,39 @@ export function verification(obj: FluxObject): Verification {
   }
 
   return { ...base, state: cond.status === 'False' ? 'failed' : 'none' };
+}
+
+export interface FluxController {
+  /** Controller name as Flux documents it, e.g. `source-controller`. Not translated. */
+  name: string;
+  /** Resource types this controller's CRDs provide. */
+  types: string[];
+  /** Types the current user can list on this cluster. */
+  available: string[];
+  /** Every one of the controller's types is available. */
+  installed: boolean;
+}
+
+/** The Flux controllers this extension covers, and the resource types each one owns. */
+export const FLUX_CONTROLLERS: { name: string; types: string[] }[] = [
+  { name: 'source-controller', types: [FLUX_TYPES.GIT_REPOSITORY, FLUX_TYPES.HELM_REPO, FLUX_TYPES.OCI_REPOSITORY] },
+  { name: 'kustomize-controller', types: [FLUX_TYPES.KUSTOMIZATION] },
+  { name: 'helm-controller', types: [FLUX_TYPES.HELM_RELEASE] },
+];
+
+/**
+ * Work out which Flux controllers are usable on the current cluster.
+ *
+ * A type is "available" when the user can list it. That is the only signal the UI has: a missing CRD
+ * and a missing permission both leave the type out of the user's schemas, so the two cannot be told
+ * apart here.
+ */
+export function fluxControllers(canList: (type: string) => boolean): FluxController[] {
+  return FLUX_CONTROLLERS.map(({ name, types }) => {
+    const available = types.filter((t) => canList(t));
+
+    return {
+      name, types, available, installed: available.length === types.length
+    };
+  });
 }

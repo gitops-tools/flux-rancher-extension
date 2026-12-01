@@ -45,3 +45,15 @@ flux:
     failed: Signature verification failed
     method: "Method: {method}"
     fingerprint: "Fingerprint: {fingerprint}"
+  overview:
+    title: Flux
+    partial: "Only some Flux controllers are available here. Missing or not accessible: {controllers}."
+    status:
+      available: Available
+      partial: Partially available
+      unavailable: Not available
+    empty:
+      title: Flux is not available on this cluster
+      description: No Flux custom resources were found, so there is nothing to show yet. Install Flux on this cluster and they will appear here.
+      permissions: If Flux is already installed, your account may not have permission to list its resources.
+      cta: Flux installation guide

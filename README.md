@@ -23,7 +23,8 @@ A **Flux** entry appears in the cluster explorer side menu. It has one list page
   - *Reconcile now* and *Suspend* are disabled on a suspended resource, and *Resume* is disabled on an active one. To force a reconcile of a suspended resource, resume it first.
   - All three use a JSON merge patch and are only enabled if you have `update` permission on the resource. They are also available as bulk actions.
 - **Read-only:** create, edit and delete are disabled. YAML stays viewable.
-- **Visibility:** the Flux product only appears on clusters that have at least one Flux controller's CRDs (any `*.toolkit.fluxcd.io` group). Each list page is hidden when its own CRD is missing, so a cluster without helm-controller has no HelmRelease page. On a cluster without Flux the menu entry is hidden. There is no "install Flux" screen.
+- **Overview page:** the **Flux** menu entry is shown on every cluster and opens an Overview page. It lists the source, kustomize and helm controllers and which of their resource types you can list, with links to each list page. If none are available it shows an empty state with a link to the Flux install guide. If only some are, it adds a notice naming the missing ones. A missing CRD and a missing permission look the same to the UI, so the empty state mentions both.
+- **Resource pages:** each list page is hidden when its own CRD is missing or you cannot list it.
 
 ![OCI Repositories](./oci-repositories.png)
 
@@ -38,6 +39,7 @@ A **Flux** entry appears in the cluster explorer side menu. It has one list page
 ```
 pkg/flux/
   index.ts          registers the product (importTypes + addProduct)
+  pages/            FluxOverview.vue, the landing page
   product.ts        product, pages and table columns
   models/           one model per Flux kind (extend utils/flux-model.ts)
   detail/           one detail page per kind (all render components/FluxDetail.vue)

@@ -36,7 +36,7 @@ describe('extension entry point', () => {
 });
 
 describe('product registration', () => {
-  it('registers the flux product with five resource pages', () => {
+  it('registers the flux product with the overview and five resource pages', () => {
     const plugin = mockPlugin();
 
     extension(plugin);
@@ -45,18 +45,25 @@ describe('product registration', () => {
       expect.objectContaining({ name: 'flux' }),
       expect.arrayContaining([expect.objectContaining({ type: 'kustomize.toolkit.fluxcd.io.kustomization' })])
     );
-    expect((plugin.addProduct as jest.Mock).mock.calls[0][1]).toHaveLength(5);
+    expect((plugin.addProduct as jest.Mock).mock.calls[0][1]).toHaveLength(6);
   });
 
-  it('shows the product when any Flux controller group is present', () => {
+  it('registers an Overview page ahead of the resource pages', () => {
     const plugin = mockPlugin();
 
     extension(plugin);
 
-    const { enable } = (plugin.addProduct as jest.Mock).mock.calls[0][0];
+    const pages = (plugin.addProduct as jest.Mock).mock.calls[0][1];
 
-    expect(enable.ifHaveGroup.test('source.toolkit.fluxcd.io')).toBe(true);
-    expect(enable.ifHaveGroup.test('helm.toolkit.fluxcd.io')).toBe(true);
-    expect(enable.ifHaveGroup.test('apps')).toBe(false);
+    expect(pages[0]).toMatchObject({ name: 'overview', labelKey: 'flux.overview.title' });
+    expect(pages[0].sideMenu.weight).toBeGreaterThan(pages[1].sideMenu?.weight ?? 0);
+  });
+
+  it('does not gate the product on a CRD, so the Overview can explain what is missing', () => {
+    const plugin = mockPlugin();
+
+    extension(plugin);
+
+    expect((plugin.addProduct as jest.Mock).mock.calls[0][0].enable).toBeUndefined();
   });
 });

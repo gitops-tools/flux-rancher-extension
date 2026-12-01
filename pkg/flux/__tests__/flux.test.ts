@@ -1,5 +1,5 @@
 import {
-  fluxState, parseInventoryEntry, formatRef, verification, FluxObject
+  fluxState, parseInventoryEntry, formatRef, verification, fluxControllers, FLUX_TYPES, FluxObject
 } from '../utils/flux';
 
 const obj = (conds: [string, string][], suspend?: boolean): FluxObject => ({
@@ -103,5 +103,35 @@ describe('verification', () => {
 
   it('is none when configured but not yet evaluated', () => {
     expect(verification(src({ provider: 'cosign' }, [['Ready', 'True']])).state).toBe('none');
+  });
+});
+
+describe('fluxControllers', () => {
+  const only = (...types: string[]) => (type: string) => types.includes(type);
+
+  it('reports every controller installed when all types are listable', () => {
+    expect(fluxControllers(() => true).every((c) => c.installed)).toBe(true);
+  });
+
+  it('reports nothing installed when no type is listable', () => {
+    const out = fluxControllers(() => false);
+
+    expect(out.some((c) => c.installed || c.available.length)).toBe(false);
+  });
+
+  it('handles a helm-only install', () => {
+    const out = fluxControllers(only(FLUX_TYPES.HELM_RELEASE, FLUX_TYPES.HELM_REPO, FLUX_TYPES.GIT_REPOSITORY, FLUX_TYPES.OCI_REPOSITORY));
+    const byName = Object.fromEntries(out.map((c) => [c.name, c]));
+
+    expect(byName['helm-controller'].installed).toBe(true);
+    expect(byName['source-controller'].installed).toBe(true);
+    expect(byName['kustomize-controller'].installed).toBe(false);
+  });
+
+  it('marks a controller partial when only some of its types are listable', () => {
+    const source = fluxControllers(only(FLUX_TYPES.GIT_REPOSITORY)).find((c) => c.name === 'source-controller');
+
+    expect(source?.installed).toBe(false);
+    expect(source?.available).toStrictEqual([FLUX_TYPES.GIT_REPOSITORY]);
   });
 });
