@@ -55,6 +55,7 @@ flux:
       unavailable: Not available
     versions:
       release: "Flux {version}"
+      releaseTitle: Flux release version
       unavailable: Version information is not available. It is read from the Flux Deployments and CRDs, which your account may not be able to see.
     empty:
       title: Flux is not available on this cluster

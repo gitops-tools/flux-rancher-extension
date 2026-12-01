@@ -94,6 +94,7 @@ describe('Overview page', () => {
 
       expect(w.find('h1 [data-testid="flux-release"]').text()).toContain('flux.overview.versions.release');
       expect(w.find('[data-testid="flux-controller-source-controller"] [data-testid="flux-version-source-controller"]').text()).toBe('v1.10.1');
+      expect(w.find('h1 [data-testid="flux-release"]').attributes('title')).toContain('flux.overview.versions.releaseTitle');
       expect(w.find('[data-testid="flux-versions-unavailable"]').exists()).toBe(false);
     });
 

@@ -82,6 +82,7 @@ const kind = (type: string) => type.split('.').pop() as string;
       <span
         v-if="versions.release.length"
         class="release text-muted"
+        :title="t('flux.overview.versions.releaseTitle')"
         data-testid="flux-release"
       >{{ t('flux.overview.versions.release', { version: versions.release.join(', ') }) }}</span>
     </h1>
