@@ -1,11 +1,14 @@
 import fs from 'fs';
 import path from 'path';
-import yaml from 'js-yaml';
-import { getters as i18nGetters } from '@shell/store/i18n';
 import { pages } from '../product';
 
 // The shell store imports its own YAML at load time, which jest cannot parse. Stub it.
 jest.mock('@shell/assets/translations/en-us.yaml', () => ({}), { virtual: true });
+
+// Loaded with requireActual rather than `import` so the package build's type check does not follow
+// them: shell's store is TypeScript that imports YAML, and js-yaml ships no types.
+const yaml = jest.requireActual<{ load(src: string): unknown }>('js-yaml');
+const { getters: i18nGetters } = jest.requireActual<{ getters: unknown }>('@shell/store/i18n');
 
 const translations = yaml.load(fs.readFileSync(path.join(__dirname, '../l10n/en-us.yaml'), 'utf8')) as Record<string, unknown>;
 
@@ -17,7 +20,7 @@ const leaves = (obj: Record<string, unknown>, prefix = ''): string[] => Object.e
 // The real shell getter, against our translations only.
 type GetterFactory = (state: unknown, getters: unknown, rootState: unknown) => (key: string, args?: Record<string, unknown>) => unknown;
 
-const t = (key: string, args?: Record<string, unknown>) => (i18nGetters as unknown as { t: GetterFactory }).t({
+const t = (key: string, args?: Record<string, unknown>) => (i18nGetters as { t: GetterFactory }).t({
   selected: 'en-us', default: 'en-us', translations: { 'en-us': translations }
 }, {}, {})(key, args);
 
