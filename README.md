@@ -20,9 +20,10 @@ A **Flux** entry appears in the cluster explorer side menu. It has one list page
 - **Actions**
   - *Reconcile now* sets the `reconcile.fluxcd.io/requestedAt` annotation, the same mechanism as `flux reconcile`.
   - *Suspend* and *Resume* patch `spec.suspend`.
+  - *Reconcile now* and *Suspend* are disabled on a suspended resource, and *Resume* is disabled on an active one. To force a reconcile of a suspended resource, resume it first.
   - All three use a JSON merge patch and are only enabled if you have `update` permission on the resource. They are also available as bulk actions.
 - **Read-only:** create, edit and delete are disabled. YAML stays viewable.
-- **Visibility:** the Flux product only appears on clusters where the Kustomization CRD exists. On a cluster without Flux, the menu entry is hidden. There is no "install Flux" screen.
+- **Visibility:** the Flux product only appears on clusters that have at least one Flux controller's CRDs (any `*.toolkit.fluxcd.io` group). Each list page is hidden when its own CRD is missing, so a cluster without helm-controller has no HelmRelease page. On a cluster without Flux the menu entry is hidden. There is no "install Flux" screen.
 
 ![OCI Repositories](./oci-repositories.png)
 
@@ -78,53 +79,9 @@ To check the built bundle before deploying it, serve it locally:
 yarn serve-pkgs
 ```
 
-## Deploy into a cluster
+## Install into a cluster
 
-There are two routes. Use **Developer Load** for quick testing and the **container image** route for a real install.
-
-### Option 1: Developer Load (testing only)
-
-Rancher loads the extension straight from a URL in your browser. Nothing is installed in the cluster, and the extension disappears when you reload the browser or log out.
-
-1. Run `yarn serve-pkgs`. It prints the URL of the served package, something like `http://127.0.0.1:4500/flux-0.1.0/flux-0.1.0.umd.min.js`.
-2. In Rancher, open **Extensions** from the user menu or side menu.
-3. Open the **⋮** menu at the top right and choose **Developer Load**.
-4. Paste the URL. Tick **Persist extension by creating custom resource** if you want it to survive a reload.
-5. Reload the page. **Flux** appears in the cluster explorer on clusters that have Flux installed.
-
-Developer Load needs the built bundle to be reachable from your browser. Rancher must also be able to load scripts from that origin, so a plain `http://` URL can be blocked when Rancher is served over HTTPS.
-
-### Option 2: Container image + extension catalog (real install)
-
-Each extension is published as a small container image that serves the built files. Rancher installs it from a catalog.
-
-1. The publish script's final image step runs `git rev-parse HEAD`, so the repository needs at least one commit, or it stops with `fatal: Needed a single revision`. Commit first. Alternatively, run the script anyway: it stages everything in `tmp/container` before it fails, and you can build from there with `cd tmp/container && docker build -f package/Dockerfile -t <registry>/<org>/ui-extension-flux:0.1.0 .`.
-
-2. Build the image, and push it with `-p`:
-
-   ```bash
-   yarn publish-pkgs -c -r <registry> -o <org> -p
-   ```
-
-   This builds `<registry>/<org>/ui-extension-flux:0.1.0`. Add `-i <prefix>` to change the `ui-extension-` prefix. Add `-l` to build with Podman. Run `yarn publish-pkgs -h` for all flags.
-
-   For a local kind cluster, skip the push and load the image into the cluster instead:
-
-   ```bash
-   yarn publish-pkgs -c -r local -o dev
-   kind load docker-image local/dev/ui-extension-flux:0.1.0 --name <cluster>
-   ```
-
-3. In Rancher, open **Extensions** and then **⋮ → Manage Extension Catalogs → Import Extension Catalog**.
-4. Enter the image reference, for example `<registry>/<org>/ui-extension-flux`. Add a pull secret if the registry is private. Click **Load**.
-5. Back on the **Extensions** page, open the **Available** tab, find **flux** and click **Install**.
-6. Reload the browser when Rancher asks. The **Flux** entry now shows on any cluster with the Flux CRDs.
-
-To roll out a new version, bump `version` in `pkg/flux/package.json`, then rebuild and push the image. Then use **Update** on the Extensions page.
-
-### Option 3: GitHub Actions (automated)
-
-The scaffold includes workflows in `.github/workflows/` (`build-extension-charts.yml`, `build-extension-catalog.yml`). They publish the extension as a Helm chart repo on GitHub Pages when you tag a release. You can then add the repo URL as a catalog on the Extensions page. See the [publishing docs](https://extensions.rancher.io/extensions/next/publishing).
+See [docs/installing.md](docs/installing.md) for Developer Load, building and pushing the container image, importing the extension catalog, and the GitHub Actions release route.
 
 ## Permissions
 
