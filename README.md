@@ -3,6 +3,8 @@
 A Rancher UI extension that shows [Flux CD](https://fluxcd.io) resources in the cluster explorer.
 It is read-only, apart from three actions on every Flux resource: **Reconcile now**, **Suspend** and **Resume**.
 
+![Flux Overview](/docs/images/flux-overview.png "Rancher plugin Flux overview")
+
 ## What it does
 
 A **Flux** entry appears in the cluster explorer side menu. It has one list page for each of these kinds:
@@ -27,7 +29,7 @@ A **Flux** entry appears in the cluster explorer side menu. It has one list page
 - **Versions:** the Overview shows the Flux release (for example `v2.10.0`) as the page title ("Flux v2.10.0", or plain "Flux" when it cannot be read) and each controller's own version (the image tag) beside its name. They are read from the `app.kubernetes.io/part-of=flux` Deployments, and the release falls back to the Flux CRD labels. If the user cannot read Deployments or CRDs it says the information is unavailable. Two release versions are listed together while an upgrade is part-way through.
 - **Resource pages:** each list page is hidden when its own CRD is missing or you cannot list it.
 
-![OCI Repositories](./oci-repositories.png)
+![OCI Repositories](/docs/images/oci-repositories.png "Rancher plugin displaying an OCI Repository")
 
 ## Requirements
 
