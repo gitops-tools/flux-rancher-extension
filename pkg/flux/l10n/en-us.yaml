@@ -1,0 +1,47 @@
+flux:
+  title: Flux
+  state:
+    ready: Ready
+    reconciling: Reconciling
+    stalled: Stalled
+    failed: Failed
+    suspended: Suspended
+    unknown: Unknown
+  action:
+    reconcile: Reconcile now
+    suspend: Suspend
+    resume: Resume
+  table:
+    source: Source
+    path: Path
+    revision: Revision
+    chart: Chart
+    version: Chart Version
+    url: URL
+    ref: Reference
+    repoType: Type
+    verified: Verified
+  detail:
+    title: Details
+    source: Source
+    url: URL
+    ref: Reference
+    path: Path
+    chart: Chart
+    chartVersion: Chart Version
+    repoType: Repository Type
+    revision: Revision
+    interval: Interval
+    verification: Signature
+    suspended: Suspended
+  inventory:
+    title: Inventory
+    kind: Kind
+    name: Name
+    namespace: Namespace
+    group: API Group
+  verification:
+    verified: Signature verified
+    failed: Signature verification failed
+    method: "Method: {method}"
+    fingerprint: "Fingerprint: {fingerprint}"
