@@ -136,3 +136,7 @@ The scaffold includes workflows in `.github/workflows/` (`build-extension-charts
 
 - There is no dependency graph and no create/edit form. Use the YAML view or Flux itself to change resources.
 - Dev-time helper docs for the extension API live in `.rancher-extension-docs/`, and `AGENTS.md` has the project rules.
+
+## License
+
+[Apache License 2.0](LICENSE).
