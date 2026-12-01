@@ -55,7 +55,7 @@ describe('product registration', () => {
 
     const pages = (plugin.addProduct as jest.Mock).mock.calls[0][1];
 
-    expect(pages[0]).toMatchObject({ name: 'overview', labelKey: 'flux.overview.title' });
+    expect(pages[0]).toMatchObject({ name: 'overview', labelKey: 'flux.overview.heading' });
     expect(pages[0].sideMenu.weight).toBeGreaterThan(pages[1].sideMenu?.weight ?? 0);
   });
 

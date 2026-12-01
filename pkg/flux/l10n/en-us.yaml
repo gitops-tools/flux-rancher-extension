@@ -46,7 +46,6 @@ flux:
     method: "Method: {method}"
     fingerprint: "Fingerprint: {fingerprint}"
   overview:
-    title: Flux
     heading: Overview
     partial: "Only some Flux controllers are available here. Missing or not accessible: {controllers}."
     status:

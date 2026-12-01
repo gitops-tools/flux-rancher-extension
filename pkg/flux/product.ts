@@ -38,7 +38,7 @@ export const product: ProductMetadata = {
 
 export const overview: ProductChildCustomPage = {
   name:      'overview',
-  labelKey:  'flux.overview.title',
+  labelKey:  'flux.overview.heading',
   component: () => import('./pages/FluxOverview.vue'),
   sideMenu:  { weight: 100 }
 };
