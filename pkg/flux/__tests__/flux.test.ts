@@ -151,10 +151,10 @@ describe('imageTag', () => {
 
 describe('parseFluxVersions', () => {
   const deployment = (name: string, release: string, ...images: string[]) => ({
-    metadata: { name, labels: { 'app.kubernetes.io/version': release } },
+    metadata: { name, labels: { 'app.kubernetes.io/part-of': 'flux', 'app.kubernetes.io/version': release } },
     spec:     { template: { spec: { containers: images.map((image) => ({ image })) } } }
   });
-  const crd = (release: string) => ({ metadata: { labels: { 'app.kubernetes.io/version': release } } });
+  const crd = (release: string) => ({ metadata: { labels: { 'app.kubernetes.io/part-of': 'flux', 'app.kubernetes.io/version': release } } });
 
   it('reads the release from the labels and each controller version from its image', () => {
     const out = parseFluxVersions([
@@ -173,6 +173,18 @@ describe('parseFluxVersions', () => {
     const out = parseFluxVersions([deployment('source-controller', 'v2.10.0', 'example.com/proxy:9', 'ghcr.io/fluxcd/source-controller:v1.10.1')]);
 
     expect(out.controllers[0].version).toBe('v1.10.1');
+  });
+
+  it('ignores objects that are not part of Flux, even if the list was not filtered', () => {
+    const certManager = {
+      metadata: { name: 'cert-manager', labels: { 'app.kubernetes.io/version': 'v1.21.3' } },
+      spec:     { template: { spec: { containers: [{ image: 'quay.io/jetstack/cert-manager-controller:v1.21.3' }] } } }
+    };
+    const out = parseFluxVersions([certManager, deployment('source-controller', 'v2.10.0', 'ghcr.io/fluxcd/source-controller:v1.10.1')]);
+
+    expect(out.release).toStrictEqual(['v2.10.0']);
+    expect(out.controllers.map((c) => c.name)).toStrictEqual(['source-controller']);
+    expect(parseFluxVersions([certManager], [{ metadata: { labels: { 'app.kubernetes.io/version': 'v9' } } }]).release).toStrictEqual([]);
   });
 
   it('reports both releases while an upgrade is part-way through', () => {

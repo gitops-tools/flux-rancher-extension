@@ -76,7 +76,7 @@ describe('Overview page', () => {
   describe('versions', () => {
     const all = Object.values(FLUX_TYPES).concat(['apps.deployment', 'apiextensions.k8s.io.customresourcedefinition']);
     const deployment = {
-      metadata: { name: 'source-controller', labels: { 'app.kubernetes.io/version': 'v2.10.0' } },
+      metadata: { name: 'source-controller', labels: { 'app.kubernetes.io/part-of': 'flux', 'app.kubernetes.io/version': 'v2.10.0' } },
       spec:     { template: { spec: { containers: [{ image: 'ghcr.io/fluxcd/source-controller:v1.10.1' }] } } }
     };
 

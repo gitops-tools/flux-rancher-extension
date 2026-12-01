@@ -236,7 +236,12 @@ function controllerImage(name: string, deployment: Json): string {
  * Deployments tell you each controller's own version. Either list may be empty: the user may not be
  * allowed to read Deployments or CRDs.
  */
-export function parseFluxVersions(deployments: Json[] = [], crds: Json[] = []): FluxVersions {
+export function parseFluxVersions(allDeployments: Json[] = [], allCrds: Json[] = []): FluxVersions {
+  // The request selects on this label, but do not rely on the response being filtered: an unfiltered
+  // list put cert-manager's version label on the page as a Flux version.
+  const isFlux = (o: Json) => o?.metadata?.labels?.['app.kubernetes.io/part-of'] === 'flux';
+  const deployments = allDeployments.filter(isFlux);
+  const crds = allCrds.filter(isFlux);
   const labelsOf = (items: Json[]) => items.map((o) => o?.metadata?.labels?.[VERSION_LABEL]).filter(Boolean) as string[];
   const unique = (values: string[]) => [...new Set(values)].sort();
 
