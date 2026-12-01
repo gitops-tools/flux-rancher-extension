@@ -96,7 +96,7 @@ const inventoryHeaders = [
           <SortableTable
             :rows="inventory"
             :headers="inventoryHeaders"
-            key-field="name"
+            key-field="key"
             :table-actions="false"
             :row-actions="false"
             :search="true"

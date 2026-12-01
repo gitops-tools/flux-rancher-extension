@@ -24,13 +24,27 @@ describe('fluxState', () => {
 describe('parseInventoryEntry', () => {
   it('parses namespaced and core entries', () => {
     expect(parseInventoryEntry({ id: 'default_web_apps_Deployment', v: 'v1' })).toStrictEqual({
-      namespace: 'default', name: 'web', group: 'apps', kind: 'Deployment', version: 'v1'
+      namespace: 'default', name: 'web', group: 'apps', kind: 'Deployment', version: 'v1', key: 'default_web_apps_Deployment'
     });
     expect(parseInventoryEntry({ id: 'default_cfg__ConfigMap' })?.group).toBe('');
   });
 
   it('parses cluster-scoped entries', () => {
     expect(parseInventoryEntry({ id: '_ns1__Namespace' })?.namespace).toBe('');
+  });
+
+  it('decodes `__` in names back to `:`', () => {
+    expect(parseInventoryEntry({ id: '_system__controller__foo_rbac.authorization.k8s.io_ClusterRole' })).toMatchObject({
+      namespace: '', name: 'system:controller:foo', group: 'rbac.authorization.k8s.io', kind: 'ClusterRole'
+    });
+  });
+
+  it('gives same-named objects distinct keys', () => {
+    const a = parseInventoryEntry({ id: 'default_app_apps_Deployment' });
+    const b = parseInventoryEntry({ id: 'default_app__Service' });
+
+    expect(a?.name).toBe(b?.name);
+    expect(a?.key).not.toBe(b?.key);
   });
 
   it('rejects malformed ids', () => {

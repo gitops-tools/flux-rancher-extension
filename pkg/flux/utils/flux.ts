@@ -76,23 +76,32 @@ export interface InventoryEntry {
   group: string;
   kind: string;
   version?: string;
+  /** Unique across the inventory (names alone are not), for use as a table row key. */
+  key: string;
 }
 
 /**
  * Parse a Kustomization inventory entry id of the form `<namespace>_<name>_<group>_<kind>`.
  * Namespace is empty for cluster-scoped objects and group is empty for core types.
+ *
+ * Flux encodes `:` in object names as `__` (e.g. RBAC `system:controller:foo`), so the name can
+ * itself contain underscores. Namespace, group and kind cannot, so the name is whatever sits
+ * between the first part and the last two.
  */
 export function parseInventoryEntry(entry: { id: string; v?: string }): InventoryEntry | null {
   const parts = (entry?.id || '').split('_');
 
-  if (parts.length !== 4) {
+  if (parts.length < 4) {
     return null;
   }
 
-  const [namespace, name, group, kind] = parts;
+  const namespace = parts[0];
+  const group = parts[parts.length - 2];
+  const kind = parts[parts.length - 1];
+  const name = parts.slice(1, -2).join('_').replace(/__/g, ':');
 
   return {
-    namespace, name, group, kind, version: entry.v
+    namespace, name, group, kind, version: entry.v, key: entry.id
   };
 }
 
