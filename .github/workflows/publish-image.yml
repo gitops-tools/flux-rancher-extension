@@ -1,0 +1,71 @@
+name: Publish Extension Image
+
+# Push a tag like v0.1.10 to build the extension image and push it to ghcr.io.
+# The tag must match the version in package.json and pkg/*/package.json. Bump those first.
+on:
+  push:
+    tags:
+      - 'v*'
+
+defaults:
+  run:
+    shell: bash
+    working-directory: ./
+
+permissions:
+  contents: read
+
+jobs:
+  publish-image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check the tag matches the package version
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: echo "version=$(scripts/check-release-tag.sh "$TAG")" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'yarn'
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Lint
+        run: yarn lint
+
+      - name: Run unit tests
+        run: yarn test:ci
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The image is ghcr.io/<owner>/ui-extension-flux:<version>. The registry organisation must be
+      # lower case, which the repository owner may not be.
+      - name: Build and push the image
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: yarn publish-image -r ghcr.io -o "${OWNER,,}" -p
+
+      - name: Summary
+        env:
+          OWNER: ${{ github.repository_owner }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          {
+            echo "### Published"
+            echo
+            echo "\`ghcr.io/${OWNER,,}/ui-extension-flux:${VERSION}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

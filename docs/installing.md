@@ -18,7 +18,7 @@ This guide covers installing the Flux extension into a running Rancher. For what
 |---|---|---|---|
 | [1. Developer Load](#route-1-developer-load-testing) | Trying a local build | Only if you tick persist | No |
 | [2. Container image + catalog](#route-2-container-image-and-extension-catalog) | A real install, built by hand | Yes | Yes (or a kind cluster) |
-| [3. GitHub Actions](#route-3-github-actions-release-pipeline) | Teams publishing tagged releases | Yes | Yes (ghcr.io by default) |
+| [3. GitHub Actions](#route-3-github-actions-release-pipeline) | Publishing tagged releases (`git tag v0.1.10`) | Yes | Yes (ghcr.io by default) |
 
 All routes start by building the package:
 
@@ -164,7 +164,34 @@ kind load docker-image local/dev/ui-extension-flux:<version> --name <cluster>
 
 ## Route 3: GitHub Actions release pipeline
 
-Two workflows in `.github/workflows/` run when you publish a GitHub release (or trigger them manually):
+### Tag a release (`publish-image.yml`)
+
+Pushing a tag that starts with `v` builds the extension image and pushes it to GitHub Container Registry:
+
+```bash
+# 1. Bump "version" in package.json and pkg/flux/package.json, commit, push
+# 2. Tag and push
+git tag v0.1.10
+git push origin v0.1.10
+```
+
+The workflow:
+
+1. Checks that the tag matches the version in `package.json` and every `pkg/*/package.json`. If not, it stops before building anything. `v0.1.10` with `0.1.9` in `package.json` fails.
+2. Installs dependencies from `yarn.lock`, then runs lint and the unit tests.
+3. Builds the image and pushes `ghcr.io/<owner>/ui-extension-flux:<version>` (owner lower-cased), for example `ghcr.io/gitops-tools/ui-extension-flux:0.1.10`. It uses the built-in `GITHUB_TOKEN`, so no secrets need setting up.
+
+Then import it in Rancher as in [route 2, step 3](#3-import-the-catalog-in-rancher), using `ghcr.io/<owner>/ui-extension-flux` without the tag.
+
+Things to know:
+- **The package starts private, even though the repository is public.** A package inherits the repository's access permissions, not its visibility, and a new ghcr.io package is private by default. After the first push, open the package's settings on GitHub and set its visibility to **Public**. Until then Rancher cannot pull it without an image pull secret. A package linked to the repository by a workflow push may also show the repository's README. GitHub does not let you make a public package private again.
+- **One shot per version:** the publish script refuses to overwrite a tag that already exists in the registry. To re-publish, bump the version and tag again.
+- **amd64 only:** the image is built for the runner's architecture (amd64). Nodes on another architecture need a multi-architecture build (see [above](#multi-architecture-images)).
+- **Don't also publish a GitHub release for the same tag.** The Rancher workflows below run on a published *release*, and expect tags named `<package>-<version>` such as `flux-0.1.10`. They would fail on `v0.1.10`.
+
+### Rancher's release workflows
+
+Two other workflows in `.github/workflows/` run when you publish a GitHub release (or trigger them manually):
 
 - `build-extension-catalog.yml` builds the extension catalog image and pushes it to `ghcr.io`.
 - `build-extension-charts.yml` publishes the extension as a Helm chart repository on the `gh-pages` branch.
@@ -172,7 +199,7 @@ Two workflows in `.github/workflows/` run when you publish a GitHub release (or 
 To use them:
 
 1. Make sure GitHub Pages is enabled for the `gh-pages` branch, and that Actions can write packages and contents.
-2. Bump `version` in `pkg/flux/package.json`, commit, and publish a release.
+2. Bump `version` in `pkg/flux/package.json`, commit, and publish a release tagged `flux-<version>`.
 3. Once the workflows finish, import the catalog in Rancher as in [route 2, step 3](#3-import-the-catalog-in-rancher). Use the `ghcr.io/<owner>/...` image the workflow produced. Check the workflow run output for the exact name. If the package is private, add a pull secret.
 
 Full details are in the [publishing docs](https://extensions.rancher.io/extensions/next/publishing).
