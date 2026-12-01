@@ -38,10 +38,13 @@ const setStore = (listable: string[] | 'throw', objects: Record<string, unknown[
 };
 
 describe('Overview page', () => {
-  it('titles the page with the overview heading', () => {
+  it('titles the page "Flux" when no version is known', () => {
     setStore([]);
 
-    expect(mountPage().find('h1').text()).toContain('flux.overview.heading');
+    const title = mountPage().find('h1').text();
+
+    expect(title).toContain('flux.title');
+    expect(title).not.toContain('flux.overview.heading');
   });
 
   it('shows the not-available state when no Flux type is listable', () => {
@@ -86,15 +89,40 @@ describe('Overview page', () => {
       spec:     { template: { spec: { containers: [{ image: 'ghcr.io/fluxcd/source-controller:v1.10.1' }] } } }
     };
 
-    it('shows the release beside the title and each version beside its controller', async() => {
+    it('makes the release the page title', async() => {
       setStore(all, { 'apps.deployment': [deployment] });
       const w = mountPage();
 
       await flushPromises();
 
-      expect(w.find('h1 [data-testid="flux-release"]').text()).toContain('flux.overview.versions.release');
+      const title = w.find('h1').text();
+
+      expect(title).toContain('flux.overview.versions.release');
+      expect(title).not.toContain('flux.overview.heading');
+    });
+
+    it('explains the release in a tooltip on the title', async() => {
+      setStore(all, { 'apps.deployment': [deployment] });
+      const w = mountPage();
+
+      await flushPromises();
+
+      expect(w.find('h1').attributes('title')).toContain('flux.overview.versions.releaseTitle');
+    });
+
+    it('has no release tooltip while the title is plain "Flux"', () => {
+      setStore([]);
+
+      expect(mountPage().find('h1').attributes('title')).toBeUndefined();
+    });
+
+    it('shows each controller version beside its controller', async() => {
+      setStore(all, { 'apps.deployment': [deployment] });
+      const w = mountPage();
+
+      await flushPromises();
+
       expect(w.find('[data-testid="flux-controller-source-controller"] [data-testid="flux-version-source-controller"]').text()).toBe('v1.10.1');
-      expect(w.find('h1 [data-testid="flux-release"]').attributes('title')).toContain('flux.overview.versions.releaseTitle');
       expect(w.find('[data-testid="flux-versions-unavailable"]').exists()).toBe(false);
     });
 

@@ -57,6 +57,9 @@ onMounted(async() => {
 /** Controller name -> image tag, for the controllers shown below. */
 const versionOf = computed<Record<string, string>>(() => Object.fromEntries(versions.value.controllers.map((c) => [c.name, c.version])));
 
+/** "Flux v2.10.0" once the release is known, plain "Flux" until then or when it cannot be read. */
+const title = computed(() => (versions.value.release.length ? t('flux.overview.versions.release', { version: versions.value.release.join(', ') }) : t('flux.title')));
+
 const hasVersions = computed(() => versions.value.release.length > 0 || versions.value.controllers.length > 0);
 
 const controllers = computed(() => fluxControllers(canList));
@@ -77,14 +80,11 @@ const kind = (type: string) => type.split('.').pop() as string;
 
 <template>
   <div class="flux-overview">
-    <h1>
-      {{ t('flux.overview.heading') }}
-      <span
-        v-if="versions.release.length"
-        class="release text-muted"
-        :title="t('flux.overview.versions.releaseTitle')"
-        data-testid="flux-release"
-      >{{ t('flux.overview.versions.release', { version: versions.release.join(', ') }) }}</span>
+    <h1
+      :title="versions.release.length ? t('flux.overview.versions.releaseTitle') : undefined"
+      data-testid="flux-title"
+    >
+      {{ title }}
     </h1>
     <p
       v-if="versionsLoaded && !hasVersions"
@@ -202,12 +202,6 @@ const kind = (type: string) => type.split('.').pop() as string;
 
 .controller-name {
   font-weight: bold;
-}
-
-.release {
-  font-size: 0.6em;
-  font-weight: normal;
-  margin-left: 8px;
 }
 
 .types {
