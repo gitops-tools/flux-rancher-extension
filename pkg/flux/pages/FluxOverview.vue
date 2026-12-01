@@ -78,12 +78,12 @@ const kind = (type: string) => type.split('.').pop() as string;
 <template>
   <div class="flux-overview">
     <h1>
-      {{ t('flux.overview.title') }}
+      {{ t('flux.overview.heading') }}
       <span
         v-if="versions.release.length"
         class="release text-muted"
         data-testid="flux-release"
-      >{{ versions.release.join(', ') }}</span>
+      >{{ t('flux.overview.versions.release', { version: versions.release.join(', ') }) }}</span>
     </h1>
     <p
       v-if="versionsLoaded && !hasVersions"

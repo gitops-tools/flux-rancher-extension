@@ -47,12 +47,14 @@ flux:
     fingerprint: "Fingerprint: {fingerprint}"
   overview:
     title: Flux
+    heading: Overview
     partial: "Only some Flux controllers are available here. Missing or not accessible: {controllers}."
     status:
       available: Available
       partial: Partially available
       unavailable: Not available
     versions:
+      release: "Flux {version}"
       unavailable: Version information is not available. It is read from the Flux Deployments and CRDs, which your account may not be able to see.
     empty:
       title: Flux is not available on this cluster

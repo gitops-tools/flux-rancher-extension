@@ -38,6 +38,12 @@ const setStore = (listable: string[] | 'throw', objects: Record<string, unknown[
 };
 
 describe('Overview page', () => {
+  it('titles the page with the overview heading', () => {
+    setStore([]);
+
+    expect(mountPage().find('h1').text()).toContain('flux.overview.heading');
+  });
+
   it('shows the not-available state when no Flux type is listable', () => {
     setStore([]);
     const w = mountPage();
@@ -86,7 +92,7 @@ describe('Overview page', () => {
 
       await flushPromises();
 
-      expect(w.find('h1 [data-testid="flux-release"]').text()).toBe('v2.10.0');
+      expect(w.find('h1 [data-testid="flux-release"]').text()).toContain('flux.overview.versions.release');
       expect(w.find('[data-testid="flux-controller-source-controller"] [data-testid="flux-version-source-controller"]').text()).toBe('v1.10.1');
       expect(w.find('[data-testid="flux-versions-unavailable"]').exists()).toBe(false);
     });
