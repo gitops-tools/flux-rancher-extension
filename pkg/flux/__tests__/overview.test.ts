@@ -80,14 +80,15 @@ describe('Overview page', () => {
       spec:     { template: { spec: { containers: [{ image: 'ghcr.io/fluxcd/source-controller:v1.10.1' }] } } }
     };
 
-    it('shows the release and each controller version', async() => {
+    it('shows the release beside the title and each version beside its controller', async() => {
       setStore(all, { 'apps.deployment': [deployment] });
       const w = mountPage();
 
       await flushPromises();
 
-      expect(w.find('[data-testid="flux-release"]').text()).toContain('flux.overview.versions.release');
-      expect(w.find('[data-testid="flux-versions"]').text()).toContain('v1.10.1');
+      expect(w.find('h1 [data-testid="flux-release"]').text()).toBe('v2.10.0');
+      expect(w.find('[data-testid="flux-controller-source-controller"] [data-testid="flux-version-source-controller"]').text()).toBe('v1.10.1');
+      expect(w.find('[data-testid="flux-versions-unavailable"]').exists()).toBe(false);
     });
 
     it('selects by label and neither loads into the store nor watches', async() => {
@@ -107,7 +108,7 @@ describe('Overview page', () => {
       await flushPromises();
 
       expect(dispatch).not.toHaveBeenCalled();
-      expect(w.find('[data-testid="flux-versions"]').text()).toContain('flux.overview.versions.unavailable');
+      expect(w.find('[data-testid="flux-versions-unavailable"]').text()).toContain('flux.overview.versions.unavailable');
     });
 
     it('survives a failed request', async() => {
@@ -117,7 +118,7 @@ describe('Overview page', () => {
 
       await flushPromises();
 
-      expect(w.find('[data-testid="flux-versions"]').text()).toContain('flux.overview.versions.unavailable');
+      expect(w.find('[data-testid="flux-versions-unavailable"]').text()).toContain('flux.overview.versions.unavailable');
     });
   });
 });

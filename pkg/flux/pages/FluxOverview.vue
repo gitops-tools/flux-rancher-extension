@@ -54,6 +54,9 @@ onMounted(async() => {
   versionsLoaded.value = true;
 });
 
+/** Controller name -> image tag, for the controllers shown below. */
+const versionOf = computed<Record<string, string>>(() => Object.fromEntries(versions.value.controllers.map((c) => [c.name, c.version])));
+
 const hasVersions = computed(() => versions.value.release.length > 0 || versions.value.controllers.length > 0);
 
 const controllers = computed(() => fluxControllers(canList));
@@ -74,7 +77,21 @@ const kind = (type: string) => type.split('.').pop() as string;
 
 <template>
   <div class="flux-overview">
-    <h1>{{ t('flux.overview.title') }}</h1>
+    <h1>
+      {{ t('flux.overview.title') }}
+      <span
+        v-if="versions.release.length"
+        class="release text-muted"
+        data-testid="flux-release"
+      >{{ versions.release.join(', ') }}</span>
+    </h1>
+    <p
+      v-if="versionsLoaded && !hasVersions"
+      class="text-muted"
+      data-testid="flux-versions-unavailable"
+    >
+      {{ t('flux.overview.versions.unavailable') }}
+    </p>
 
     <div
       v-if="!anyAvailable"
@@ -103,37 +120,6 @@ const kind = (type: string) => type.split('.').pop() as string;
         {{ t('flux.overview.partial', { controllers: missing.map((c) => c.name).join(', ') }) }}
       </Banner>
 
-      <div
-        v-if="versionsLoaded"
-        class="versions"
-        data-testid="flux-versions"
-      >
-        <h2>{{ t('flux.overview.versions.title') }}</h2>
-        <template v-if="hasVersions">
-          <p
-            v-if="versions.release.length"
-            data-testid="flux-release"
-          >
-            {{ t('flux.overview.versions.release', { version: versions.release.join(', ') }) }}
-          </p>
-          <ul class="version-list">
-            <li
-              v-for="c in versions.controllers"
-              :key="c.name"
-            >
-              <span class="controller-name">{{ c.name }}</span>
-              <span>{{ c.version || t('flux.overview.versions.unknown') }}</span>
-            </li>
-          </ul>
-        </template>
-        <p
-          v-else
-          class="text-muted"
-        >
-          {{ t('flux.overview.versions.unavailable') }}
-        </p>
-      </div>
-
       <ul class="controllers">
         <li
           v-for="c in controllers"
@@ -142,6 +128,11 @@ const kind = (type: string) => type.split('.').pop() as string;
         >
           <div class="controller-header">
             <span class="controller-name">{{ c.name }}</span>
+            <span
+              v-if="versionOf[c.name]"
+              class="controller-version text-muted"
+              :data-testid="`flux-version-${ c.name }`"
+            >{{ versionOf[c.name] }}</span>
             <BadgeState
               :color="c.installed ? 'bg-success' : c.available.length ? 'bg-warning' : 'bg-info'"
               :label="t(c.installed ? 'flux.overview.status.available' : c.available.length ? 'flux.overview.status.partial' : 'flux.overview.status.unavailable')"
@@ -212,18 +203,10 @@ const kind = (type: string) => type.split('.').pop() as string;
   font-weight: bold;
 }
 
-.version-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-
-  > li {
-    display: flex;
-    gap: 8px;
-  }
+.release {
+  font-size: 0.6em;
+  font-weight: normal;
+  margin-left: 8px;
 }
 
 .types {
