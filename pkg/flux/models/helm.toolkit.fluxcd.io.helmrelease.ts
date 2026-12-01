@@ -17,6 +17,7 @@ export default class HelmRelease extends FluxModel {
   }
 
   get fluxRevision(): string {
-    return this.status?.lastAppliedRevision || this.status?.history?.[0]?.chartVersion || '';
+    // Not the chart version: that has its own column and would just repeat it here.
+    return this.status?.lastAppliedRevision || '';
   }
 }
