@@ -36,7 +36,9 @@ export const product: ProductMetadata = {
   name:      'flux',
   labelKey:  'flux.title',
   sideBar:   { weight: 90, icon: { name: 'extension' } },
-  enable:    { ifHaveType: FLUX_TYPES.KUSTOMIZATION },
+  // Any Flux controller's CRDs are enough to show the product. Each page hides itself when its own
+  // type is absent, so a cluster without (say) helm-controller just has no HelmRelease entry.
+  enable:    { ifHaveGroup: /^(.*\.)?toolkit\.fluxcd\.io$/ },
   resources: { store: 'cluster' }
 };
 

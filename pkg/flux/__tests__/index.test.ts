@@ -47,4 +47,16 @@ describe('product registration', () => {
     );
     expect((plugin.addProduct as jest.Mock).mock.calls[0][1]).toHaveLength(5);
   });
+
+  it('shows the product when any Flux controller group is present', () => {
+    const plugin = mockPlugin();
+
+    extension(plugin);
+
+    const { enable } = (plugin.addProduct as jest.Mock).mock.calls[0][0];
+
+    expect(enable.ifHaveGroup.test('source.toolkit.fluxcd.io')).toBe(true);
+    expect(enable.ifHaveGroup.test('helm.toolkit.fluxcd.io')).toBe(true);
+    expect(enable.ifHaveGroup.test('apps')).toBe(false);
+  });
 });
