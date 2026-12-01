@@ -53,7 +53,7 @@ Each extension is packaged as a small container image that serves the built file
 
 #### What the image contains
 
-`yarn publish-pkgs -c` builds the extension, packages it as a Helm chart, then builds an image from the Dockerfile that ships with `@rancher/shell` (`node_modules/@rancher/shell/scripts/extension/helm/package/Dockerfile`). The image is:
+`yarn publish-image` (which runs `publish-pkgs -c -n`) builds the extension, packages it as a Helm chart, then builds an image from the Dockerfile that ships with `@rancher/shell` (`node_modules/@rancher/shell/scripts/extension/helm/package/Dockerfile`). The image is:
 
 - based on `registry.suse.com/bci/bci-base` with nginx installed,
 - the built extension files and a Helm `index.yaml` copied into `/home/plugin-server/plugin-contents`,
@@ -75,12 +75,13 @@ You must also have run `yarn install`, and run the command from the repository r
 The script runs `git rev-parse HEAD`, so the repository needs at least one commit. If you do not pass `-o`, the registry organisation is inferred from the `origin` git remote, so set a remote or pass `-o`.
 
 ```bash
-yarn publish-pkgs -c -r <registry> -o <org>
+yarn publish-image -r <registry> -o <org>
 ```
 
 | Flag | Meaning |
 |---|---|
-| `-c` | Build a container image instead of publishing to GitHub Pages. **Required.** |
+| `-c` | Build a container image instead of publishing to GitHub Pages. Already set by `yarn publish-image`. |
+| `-n` | Skip the chart re-check step, which errors on Linux. Already set by `yarn publish-image`. See [publish-pkgs-tar-error.md](publish-pkgs-tar-error.md). |
 | `-r <registry>` | Registry host, for example `ghcr.io`. Omit for Docker Hub. |
 | `-o <org>` | Registry organisation or user. |
 | `-i <prefix>` | Image name prefix. Default `ui-extension-`. |
@@ -138,7 +139,7 @@ For the registry to work with Rancher, the image must be pullable from the clust
 **Local kind cluster:** skip the push and load the image into the cluster instead.
 
 ```bash
-yarn publish-pkgs -c -r local -o dev
+yarn publish-image -r local -o dev
 kind load docker-image local/dev/ui-extension-flux:<version> --name <cluster>
 ```
 
@@ -202,6 +203,7 @@ On the **Extensions** page, open **Installed**, click **⋮** on **flux** and ch
 | Installed but nothing shows | Reload the browser. Confirm Rancher is 2.15+ and the cluster has Flux CRDs. |
 | Extension fails to load after an upgrade | Hard-refresh the browser to clear cached bundles. |
 | Developer Load blocked | Mixed content. Serve the bundle over HTTPS. |
+| `tar: Error is not recoverable` or `md5: command not found` from `publish-pkgs` | Use `yarn publish-image` (passes `-n`). See [publish-pkgs-tar-error.md](publish-pkgs-tar-error.md). |
 | `fatal: Needed a single revision` from `publish-pkgs` | The repo has no commits yet. Commit first. |
 
 For anything else, see the [troubleshooting guide](https://extensions.rancher.io/extensions/next/troubleshooting).
