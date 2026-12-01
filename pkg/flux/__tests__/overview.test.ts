@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { mount, flushPromises } from '@vue/test-utils';
 import FluxOverview from '../pages/FluxOverview.vue';
 import { FLUX_TYPES } from '../utils/flux';
 
@@ -17,8 +17,13 @@ jest.mock('vue-router', () => ({ useRoute: () => ({ params: { cluster: 'local' }
 
 const { useStore } = jest.requireMock('vuex');
 
-const setStore = (listable: string[] | 'throw') => {
+const dispatch = jest.fn();
+
+const setStore = (listable: string[] | 'throw', objects: Record<string, unknown[]> = {}) => {
+  dispatch.mockReset();
+  dispatch.mockImplementation(async(_: string, { type }: { type: string }) => objects[type] || []);
   useStore.mockReturnValue({
+    dispatch,
     getters: {
       'i18n/t':          (key: string) => key,
       'cluster/canList': (type: string) => {
@@ -66,5 +71,53 @@ describe('Overview page', () => {
 
     expect(w.find('[data-testid="flux-partial"]').text()).toContain('flux.overview.partial');
     expect(w.findAll('.rl')).toHaveLength(3);
+  });
+
+  describe('versions', () => {
+    const all = Object.values(FLUX_TYPES).concat(['apps.deployment', 'apiextensions.k8s.io.customresourcedefinition']);
+    const deployment = {
+      metadata: { name: 'source-controller', labels: { 'app.kubernetes.io/version': 'v2.10.0' } },
+      spec:     { template: { spec: { containers: [{ image: 'ghcr.io/fluxcd/source-controller:v1.10.1' }] } } }
+    };
+
+    it('shows the release and each controller version', async() => {
+      setStore(all, { 'apps.deployment': [deployment] });
+      const w = mountPage();
+
+      await flushPromises();
+
+      expect(w.find('[data-testid="flux-release"]').text()).toContain('flux.overview.versions.release');
+      expect(w.find('[data-testid="flux-versions"]').text()).toContain('v1.10.1');
+    });
+
+    it('selects by label and neither loads into the store nor watches', async() => {
+      setStore(all, { 'apps.deployment': [deployment] });
+      mountPage();
+      await flushPromises();
+
+      expect(dispatch).toHaveBeenCalledWith('cluster/findMatching', {
+        type: 'apps.deployment', selector: 'app.kubernetes.io/part-of=flux', opt: { load: false, watch: false }
+      });
+    });
+
+    it('says so when the user cannot read Deployments or CRDs', async() => {
+      setStore(Object.values(FLUX_TYPES));
+      const w = mountPage();
+
+      await flushPromises();
+
+      expect(dispatch).not.toHaveBeenCalled();
+      expect(w.find('[data-testid="flux-versions"]').text()).toContain('flux.overview.versions.unavailable');
+    });
+
+    it('survives a failed request', async() => {
+      setStore(all);
+      dispatch.mockRejectedValue(new Error('boom'));
+      const w = mountPage();
+
+      await flushPromises();
+
+      expect(w.find('[data-testid="flux-versions"]').text()).toContain('flux.overview.versions.unavailable');
+    });
   });
 });

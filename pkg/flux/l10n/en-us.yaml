@@ -52,6 +52,11 @@ flux:
       available: Available
       partial: Partially available
       unavailable: Not available
+    versions:
+      title: Versions
+      release: "Flux {version}"
+      unknown: Unknown
+      unavailable: Version information is not available. It is read from the Flux Deployments and CRDs, which your account may not be able to see.
     empty:
       title: Flux is not available on this cluster
       description: No Flux custom resources were found, so there is nothing to show yet. Install Flux on this cluster and they will appear here.

@@ -197,3 +197,56 @@ export function fluxControllers(canList: (type: string) => boolean): FluxControl
     };
   });
 }
+
+export interface FluxControllerVersion {
+  /** Deployment name, e.g. `source-controller`. */
+  name: string;
+  /** Image tag, e.g. `v1.10.1`. Empty when the image has no tag (pinned by digest only). */
+  version: string;
+}
+
+export interface FluxVersions {
+  /** Flux release version(s), e.g. `v2.10.0`. More than one means an upgrade is part-way through. */
+  release: string[];
+  controllers: FluxControllerVersion[];
+}
+
+const VERSION_LABEL = 'app.kubernetes.io/version';
+
+/** `ghcr.io/fluxcd/source-controller:v1.10.1@sha256:...` -> `v1.10.1`. A registry port is not a tag. */
+export function imageTag(image?: string): string {
+  const noDigest = (image || '').split('@')[0];
+  const last = noDigest.split('/').pop() || '';
+  const idx = last.indexOf(':');
+
+  return idx === -1 ? '' : last.slice(idx + 1);
+}
+
+/** The image of the container that is the controller itself, not a sidecar. */
+function controllerImage(name: string, deployment: Json): string {
+  const containers: { name?: string; image?: string }[] = deployment?.spec?.template?.spec?.containers || [];
+  const own = containers.find((c) => (c.image || '').split('@')[0].split('/').pop()?.split(':')[0] === name) || containers[0];
+
+  return own?.image || '';
+}
+
+/**
+ * Work out which Flux versions are installed from the Flux Deployments (`part-of=flux`) and,
+ * failing that, the Flux CRDs. Flux labels all of them with the release version, but only the
+ * Deployments tell you each controller's own version. Either list may be empty: the user may not be
+ * allowed to read Deployments or CRDs.
+ */
+export function parseFluxVersions(deployments: Json[] = [], crds: Json[] = []): FluxVersions {
+  const labelsOf = (items: Json[]) => items.map((o) => o?.metadata?.labels?.[VERSION_LABEL]).filter(Boolean) as string[];
+  const unique = (values: string[]) => [...new Set(values)].sort();
+
+  const fromDeployments = unique(labelsOf(deployments));
+
+  return {
+    release:     fromDeployments.length ? fromDeployments : unique(labelsOf(crds)),
+    controllers: deployments
+      .map((d) => ({ name: d?.metadata?.name as string, version: imageTag(controllerImage(d?.metadata?.name, d)) }))
+      .filter((c) => !!c.name)
+      .sort((a, b) => a.name.localeCompare(b.name))
+  };
+}

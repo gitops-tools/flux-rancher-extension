@@ -1,5 +1,5 @@
 import {
-  fluxState, parseInventoryEntry, formatRef, verification, fluxControllers, FLUX_TYPES, FluxObject
+  fluxState, parseInventoryEntry, formatRef, verification, fluxControllers, FLUX_TYPES, imageTag, parseFluxVersions, FluxObject
 } from '../utils/flux';
 
 const obj = (conds: [string, string][], suspend?: boolean): FluxObject => ({
@@ -133,5 +133,68 @@ describe('fluxControllers', () => {
 
     expect(source?.installed).toBe(false);
     expect(source?.available).toStrictEqual([FLUX_TYPES.GIT_REPOSITORY]);
+  });
+});
+
+describe('imageTag', () => {
+  it.each([
+    ['ghcr.io/fluxcd/source-controller:v1.10.1', 'v1.10.1'],
+    ['ghcr.io/fluxcd/source-controller:v1.10.1@sha256:abc', 'v1.10.1'],
+    ['localhost:5000/fluxcd/source-controller', ''],
+    ['localhost:5000/fluxcd/source-controller:v2', 'v2'],
+    ['ghcr.io/fluxcd/source-controller@sha256:abc', ''],
+    ['', ''],
+  ])('%s -> %s', (image, expected) => {
+    expect(imageTag(image)).toBe(expected);
+  });
+});
+
+describe('parseFluxVersions', () => {
+  const deployment = (name: string, release: string, ...images: string[]) => ({
+    metadata: { name, labels: { 'app.kubernetes.io/version': release } },
+    spec:     { template: { spec: { containers: images.map((image) => ({ image })) } } }
+  });
+  const crd = (release: string) => ({ metadata: { labels: { 'app.kubernetes.io/version': release } } });
+
+  it('reads the release from the labels and each controller version from its image', () => {
+    const out = parseFluxVersions([
+      deployment('source-controller', 'v2.10.0', 'ghcr.io/fluxcd/source-controller:v1.10.1'),
+      deployment('helm-controller', 'v2.10.0', 'ghcr.io/fluxcd/helm-controller:v1.7.1'),
+    ]);
+
+    expect(out.release).toStrictEqual(['v2.10.0']);
+    expect(out.controllers).toStrictEqual([
+      { name: 'helm-controller', version: 'v1.7.1' },
+      { name: 'source-controller', version: 'v1.10.1' },
+    ]);
+  });
+
+  it('uses the controller container, not a sidecar listed first', () => {
+    const out = parseFluxVersions([deployment('source-controller', 'v2.10.0', 'example.com/proxy:9', 'ghcr.io/fluxcd/source-controller:v1.10.1')]);
+
+    expect(out.controllers[0].version).toBe('v1.10.1');
+  });
+
+  it('reports both releases while an upgrade is part-way through', () => {
+    const out = parseFluxVersions([
+      deployment('a-controller', 'v2.10.0', 'x/a-controller:v1'),
+      deployment('b-controller', 'v2.9.0', 'x/b-controller:v1'),
+    ]);
+
+    expect(out.release).toStrictEqual(['v2.10.0', 'v2.9.0']);
+  });
+
+  it('falls back to the CRD labels when Deployments are not readable', () => {
+    const out = parseFluxVersions([], [crd('v2.10.0'), crd('v2.10.0')]);
+
+    expect(out).toStrictEqual({ release: ['v2.10.0'], controllers: [] });
+  });
+
+  it('is empty when nothing is readable', () => {
+    expect(parseFluxVersions()).toStrictEqual({ release: [], controllers: [] });
+  });
+
+  it('leaves the version blank for an image pinned by digest only', () => {
+    expect(parseFluxVersions([deployment('x-controller', 'v2', 'x/x-controller@sha256:abc')]).controllers[0].version).toBe('');
   });
 });

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useStore } from 'vuex';
 import { useRoute } from 'vue-router';
 import Banner from '@components/Banner/Banner.vue';
 import BadgeState from '@components/BadgeState/BadgeState.vue';
 import { useTranslation } from '../utils/i18n';
-import { fluxControllers } from '../utils/flux';
+import { fluxControllers, parseFluxVersions, FluxVersions } from '../utils/flux';
 
 const FLUX_INSTALL_URL = 'https://fluxcd.io/flux/installation/';
 
@@ -21,6 +21,40 @@ const canList = (type: string): boolean => {
     return false;
   }
 };
+
+const versions = ref<FluxVersions>({ release: [], controllers: [] });
+const versionsLoaded = ref(false);
+
+/**
+ * Raw list, matched by label. `load: false` returns just those objects without caching them in the
+ * store (which would otherwise hand back every Deployment), and `watch: false` skips the socket.
+ * A user who cannot read the type gets an empty list, not an error.
+ */
+const listByLabel = async(type: string): Promise<unknown[]> => {
+  try {
+    if (!store.getters['cluster/canList'](type)) {
+      return [];
+    }
+
+    return await store.dispatch('cluster/findMatching', {
+      type, selector: 'app.kubernetes.io/part-of=flux', opt: { load: false, watch: false }
+    }) || [];
+  } catch {
+    return [];
+  }
+};
+
+onMounted(async() => {
+  const [deployments, crds] = await Promise.all([
+    listByLabel('apps.deployment'),
+    listByLabel('apiextensions.k8s.io.customresourcedefinition')
+  ]);
+
+  versions.value = parseFluxVersions(deployments, crds);
+  versionsLoaded.value = true;
+});
+
+const hasVersions = computed(() => versions.value.release.length > 0 || versions.value.controllers.length > 0);
 
 const controllers = computed(() => fluxControllers(canList));
 const anyAvailable = computed(() => controllers.value.some((c) => c.available.length));
@@ -68,6 +102,37 @@ const kind = (type: string) => type.split('.').pop() as string;
       >
         {{ t('flux.overview.partial', { controllers: missing.map((c) => c.name).join(', ') }) }}
       </Banner>
+
+      <div
+        v-if="versionsLoaded"
+        class="versions"
+        data-testid="flux-versions"
+      >
+        <h2>{{ t('flux.overview.versions.title') }}</h2>
+        <template v-if="hasVersions">
+          <p
+            v-if="versions.release.length"
+            data-testid="flux-release"
+          >
+            {{ t('flux.overview.versions.release', { version: versions.release.join(', ') }) }}
+          </p>
+          <ul class="version-list">
+            <li
+              v-for="c in versions.controllers"
+              :key="c.name"
+            >
+              <span class="controller-name">{{ c.name }}</span>
+              <span>{{ c.version || t('flux.overview.versions.unknown') }}</span>
+            </li>
+          </ul>
+        </template>
+        <p
+          v-else
+          class="text-muted"
+        >
+          {{ t('flux.overview.versions.unavailable') }}
+        </p>
+      </div>
 
       <ul class="controllers">
         <li
@@ -145,6 +210,20 @@ const kind = (type: string) => type.split('.').pop() as string;
 
 .controller-name {
   font-weight: bold;
+}
+
+.version-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+
+  > li {
+    display: flex;
+    gap: 8px;
+  }
 }
 
 .types {
