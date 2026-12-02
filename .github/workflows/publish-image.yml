@@ -28,7 +28,10 @@ jobs:
         id: version
         env:
           TAG: ${{ github.ref_name }}
-        run: echo "version=$(scripts/check-release-tag.sh "$TAG")" >> "$GITHUB_OUTPUT"
+        # Assign first: a failure inside $(...) used as an argument to echo would be ignored.
+        run: |
+          VERSION=$(scripts/check-release-tag.sh "$TAG")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
